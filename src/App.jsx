@@ -62,6 +62,8 @@ const IgotsMarketplace = () => {
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [messageText, setMessageText] = useState('');
   const [messageInputValue, setMessageInputValue] = useState('');
+  const [vendorTier, setVendorTier] = useState('free');
+  const [listingViews, setListingViews] = useState({});
 
   const translations = {
     en: {
@@ -251,6 +253,77 @@ const IgotsMarketplace = () => {
       conversations: 'Conversaciones',
       newMessage: 'Nuevo Mensaje',
       about: 'Sobre',
+      showingResults: 'Mostrando',
+      of: 'de',
+      results: 'anuncios',
+      shareLink: 'Compartir',
+      linkCopied: '¡Enlace copiado al portapapeles!',
+      copyLink: 'Copiar Enlace',
+      dashboard: 'Panel',
+      analytics: 'Analíticas',
+      thisMonth: 'Este Mes',
+      revenue: 'Ingresos',
+      orders: 'Pedidos',
+      views: 'Vistas',
+      conversion: 'Tasa de Conversión',
+      activeListings: 'Anuncios Activos',
+      unreadMessages: 'Mensajes No Leídos',
+      pendingOffers: 'Ofertas Pendientes',
+      membership: 'Membresía',
+      currentPlan: 'Plan Actual',
+      upgradePlan: 'Mejorar Plan',
+      free: 'Gratis',
+      starter: 'Inicial',
+      pro: 'Pro',
+      elite: 'Elite',
+      perMonth: '/mes',
+      features: 'Características',
+      upgradeNow: 'Mejorar Ahora',
+      comingSoon: 'Próximamente',
+      maxListings: 'Máximo de Anuncios',
+      photosPerListing: 'Fotos por Anuncio',
+      commissionRate: 'Tasa de Comisión',
+      support: 'Soporte',
+      inventoryManagement: 'Gestión de Inventario',
+      topPerforming: 'Anuncios Destacados',
+      recentActivity: 'Actividad Reciente',
+      choosePlan: 'Elige Tu Plan',
+      monthlyBilling: 'Facturación Mensual',
+      selectPlan: 'Seleccionar Plan',
+      currentPlanBadge: 'Plan Actual',
+      mostPopular: 'Más Popular',
+      bestValue: 'Mejor Valor',
+      unlimited: 'Ilimitado',
+      email: 'Correo',
+      priority: 'Prioritario',
+      phone: 'Teléfono',
+      dedicated: 'Dedicado',
+      featuredListings: 'Anuncios Destacados',
+      advancedAnalytics: 'Analíticas Avanzadas',
+      apiAccess: 'Acceso API',
+      autoRestock: 'Alertas de Reabastecimiento',
+      perWeek: 'por semana',
+      perDay: 'por día',
+      createBundle: 'Crear Paquete',
+      bundleBuilder: 'Constructor de Paquetes',
+      baseProduct: 'Producto/Servicio Base',
+      addServices: 'Agregar Servicios',
+      bundlePrice: 'Precio del Paquete',
+      totalPrice: 'Precio Total',
+      savings: 'Ahorros',
+      addService: 'Agregar Servicio',
+      removeService: 'Quitar',
+      serviceName: 'Nombre del Servicio',
+      servicePrice: 'Precio del Servicio',
+      bundleDescription: 'Descripción del Paquete',
+      bundleTitle: 'Título del Paquete',
+      availableAsBundle: 'Disponible como Paquete',
+      viewBundle: 'Ver Paquete',
+      bundleIncludes: 'Este paquete incluye',
+      youSave: 'Ahorras',
+      bundleDiscount: 'Descuento del Paquete',
+      separatePrice: 'Si se compra por separado',
+      bundledPrice: 'Precio en Paquete',
       showingResults: 'Showing',
       of: 'of',
       results: 'listings',
@@ -268,7 +341,8 @@ const IgotsMarketplace = () => {
     price: '',
     category: 'electronics',
     type: 'product',
-    location: ''
+    location: '',
+    bundledServices: []
   });
 
   const [authForm, setAuthForm] = useState({
@@ -343,7 +417,8 @@ const IgotsMarketplace = () => {
         price: '',
         category: 'electronics',
         type: 'product',
-        location: ''
+        location: '',
+        bundledServices: []
       });
       setView('myListings');
       showToast(t.listingCreated, 'success');
@@ -546,6 +621,93 @@ const IgotsMarketplace = () => {
 
   const getUnreadCount = () => {
     return messages.filter(m => m.toUser === currentUser?.email && !m.read).length;
+  };
+
+  const handleShareListing = (listingId, listingTitle) => {
+    const url = `${window.location.origin}?listing=${listingId}`;
+    navigator.clipboard.writeText(url).then(() => {
+      showToast(t.linkCopied, 'success');
+    }).catch(() => {
+      showToast('Could not copy link', 'error');
+    });
+  };
+
+  // Track listing views
+  const trackView = (listingId) => {
+    setListingViews(prev => ({
+      ...prev,
+      [listingId]: (prev[listingId] || 0) + 1
+    }));
+  };
+
+  // Get vendor statistics
+  const getVendorStats = () => {
+    const vendorListings = myListings;
+    const totalViews = vendorListings.reduce((sum, listing) => sum + (listingViews[listing.id] || 0), 0);
+    const acceptedOffers = offers.filter(o => o.status === 'accepted' && vendorListings.some(l => l.id === o.listingId));
+    const totalRevenue = acceptedOffers.reduce((sum, offer) => sum + offer.amount, 0);
+    
+    return {
+      activeListings: vendorListings.length,
+      totalViews,
+      orders: acceptedOffers.length,
+      revenue: totalRevenue,
+      conversion: totalViews > 0 ? ((acceptedOffers.length / totalViews) * 100).toFixed(1) : 0,
+      unreadMessages: getUnreadCount(),
+      pendingOffers: getMyReceivedOffers().length
+    };
+  };
+
+  const getTierLimits = (tier) => {
+    const limits = {
+      free: { listings: 5, photos: 3, commission: 5, support: 'Email' },
+      starter: { listings: 25, photos: 10, commission: 4, support: 'Priority' },
+      pro: { listings: 100, photos: 20, commission: 3, support: 'Phone' },
+      elite: { listings: 999, photos: 50, commission: 2, support: 'Dedicated' }
+    };
+    return limits[tier] || limits.free;
+  };
+
+  const addBundleService = (serviceName, servicePrice) => {
+    if (!serviceName || !servicePrice || parseFloat(servicePrice) <= 0) return;
+    
+    const newService = {
+      id: Date.now(),
+      name: serviceName,
+      price: parseFloat(servicePrice)
+    };
+    
+    if (editingListing) {
+      setEditingListing({
+        ...editingListing,
+        bundledServices: [...(editingListing.bundledServices || []), newService]
+      });
+    } else {
+      setNewListing({
+        ...newListing,
+        bundledServices: [...newListing.bundledServices, newService]
+      });
+    }
+  };
+
+  const removeBundleService = (serviceId) => {
+    if (editingListing) {
+      setEditingListing({
+        ...editingListing,
+        bundledServices: editingListing.bundledServices.filter(s => s.id !== serviceId)
+      });
+    } else {
+      setNewListing({
+        ...newListing,
+        bundledServices: newListing.bundledServices.filter(s => s.id !== serviceId)
+      });
+    }
+  };
+
+  const calculateBundleTotal = (listing) => {
+    const basePrice = parseFloat(listing.price) || 0;
+    const servicesTotal = (listing.bundledServices || []).reduce((sum, s) => sum + s.price, 0);
+    return basePrice + servicesTotal;
   };
 
   const getTimeAgo = (date) => {
@@ -972,20 +1134,35 @@ const IgotsMarketplace = () => {
       </div>
 
       <div className="border-b pb-4 mb-4">
-        <div className="flex items-start justify-between">
-          <h1 className="text-3xl font-bold mb-2 flex-1">{listing.title}</h1>
-          {currentUser && (
+        <div className="flex items-start justify-between mb-2">
+          <h1 className="text-3xl font-bold flex-1">{listing.title}</h1>
+          <div className="flex gap-2 ml-4">
+            {currentUser && (
+              <button
+                onClick={() => toggleFavorite(listing.id)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition"
+                title={isFavorite(listing.id) ? t.removeFromFavorites : t.addToFavorites}
+              >
+                <Heart 
+                  size={28} 
+                  className={isFavorite(listing.id) ? "fill-red-500 text-red-500" : "text-gray-400"}
+                />
+              </button>
+            )}
             <button
-              onClick={() => toggleFavorite(listing.id)}
-              className="ml-4 p-2 hover:bg-gray-100 rounded-lg transition"
-              title={isFavorite(listing.id) ? t.removeFromFavorites : t.addToFavorites}
+              onClick={() => handleShareListing(listing.id, listing.title)}
+              className="p-2 hover:bg-gray-100 rounded-lg transition"
+              title={t.shareLink}
             >
-              <Heart 
-                size={28} 
-                className={isFavorite(listing.id) ? "fill-red-500 text-red-500" : "text-gray-400"}
-              />
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
             </button>
-          )}
+          </div>
         </div>
         <div className="flex flex-wrap gap-4 text-sm text-gray-600 mb-2">
           <span className="flex items-center gap-1">
@@ -1519,6 +1696,386 @@ const IgotsMarketplace = () => {
     );
   };
 
+  const MembershipPage = () => {
+    const tiers = [
+      {
+        id: 'free',
+        name: t.free,
+        price: 0,
+        popular: false,
+        features: [
+          { text: `5 ${t.maxListings}`, included: true },
+          { text: `3 ${t.photosPerListing}`, included: true },
+          { text: `5% ${t.commissionRate}`, included: true },
+          { text: `${t.email} ${t.support}`, included: true },
+          { text: t.inventoryManagement, included: false },
+          { text: t.featuredListings, included: false },
+          { text: t.advancedAnalytics, included: false },
+          { text: t.apiAccess, included: false }
+        ]
+      },
+      {
+        id: 'starter',
+        name: t.starter,
+        price: 9,
+        popular: true,
+        badge: t.mostPopular,
+        features: [
+          { text: `25 ${t.maxListings}`, included: true },
+          { text: `10 ${t.photosPerListing}`, included: true },
+          { text: `4% ${t.commissionRate}`, included: true },
+          { text: `${t.priority} ${t.support}`, included: true },
+          { text: t.inventoryManagement, included: true },
+          { text: `1 ${t.featuredListings} ${t.perWeek}`, included: true },
+          { text: t.advancedAnalytics, included: true },
+          { text: t.apiAccess, included: false }
+        ]
+      },
+      {
+        id: 'pro',
+        name: t.pro,
+        price: 29,
+        popular: false,
+        badge: t.bestValue,
+        features: [
+          { text: `100 ${t.maxListings}`, included: true },
+          { text: `20 ${t.photosPerListing}`, included: true },
+          { text: `3% ${t.commissionRate}`, included: true },
+          { text: `${t.phone} ${t.support}`, included: true },
+          { text: t.inventoryManagement, included: true },
+          { text: `3 ${t.featuredListings} ${t.perWeek}`, included: true },
+          { text: t.advancedAnalytics, included: true },
+          { text: t.autoRestock, included: true }
+        ]
+      },
+      {
+        id: 'elite',
+        name: t.elite,
+        price: 99,
+        popular: false,
+        features: [
+          { text: `${t.unlimited} ${t.maxListings}`, included: true },
+          { text: `50 ${t.photosPerListing}`, included: true },
+          { text: `2% ${t.commissionRate}`, included: true },
+          { text: `${t.dedicated} ${t.support}`, included: true },
+          { text: t.inventoryManagement, included: true },
+          { text: `${t.featuredListings} ${t.perDay}`, included: true },
+          { text: t.advancedAnalytics, included: true },
+          { text: t.apiAccess, included: true }
+        ]
+      }
+    ];
+
+    return (
+      <div className="max-w-7xl mx-auto mt-8 px-4">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold mb-4">{t.choosePlan}</h1>
+          <p className="text-xl text-gray-600">{t.monthlyBilling}</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {tiers.map(tier => (
+            <div
+              key={tier.id}
+              className={`relative bg-white rounded-lg shadow-lg overflow-hidden transition-transform hover:scale-105 ${
+                tier.popular ? 'ring-2 ring-blue-500' : ''
+              }`}
+            >
+              {tier.badge && (
+                <div className="absolute top-0 right-0 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-1 text-xs font-bold rounded-bl-lg">
+                  {tier.badge}
+                </div>
+              )}
+
+              <div className="p-6 border-b">
+                <h3 className="text-2xl font-bold mb-2">{tier.name}</h3>
+                <div className="flex items-baseline mb-4">
+                  <span className="text-4xl font-bold">${tier.price}</span>
+                  {tier.price > 0 && <span className="text-gray-600 ml-2">{t.perMonth}</span>}
+                </div>
+                
+                {vendorTier === tier.id ? (
+                  <div className="bg-green-100 text-green-800 py-2 px-4 rounded-lg font-medium text-center">
+                    {t.currentPlanBadge}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      if (tier.price === 0) {
+                        setVendorTier(tier.id);
+                        showToast(`Switched to ${tier.name} plan`, 'success');
+                      } else {
+                        showToast(t.comingSoon + ' - Payment integration', 'info');
+                      }
+                    }}
+                    className={`w-full py-2 px-4 rounded-lg font-medium transition ${
+                      tier.popular
+                        ? 'bg-blue-600 text-white hover:bg-blue-700'
+                        : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                    }`}
+                  >
+                    {t.selectPlan}
+                  </button>
+                )}
+              </div>
+
+              <div className="p-6">
+                <ul className="space-y-3">
+                  {tier.features.map((feature, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      {feature.included ? (
+                        <svg className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                      ) : (
+                        <svg className="w-5 h-5 text-gray-300 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                      )}
+                      <span className={feature.included ? 'text-gray-800' : 'text-gray-400'}>
+                        {feature.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* FAQ Section */}
+        <div className="mt-16 bg-white rounded-lg shadow-lg p-8">
+          <h2 className="text-2xl font-bold mb-6 text-center">{lang === 'en' ? 'Frequently Asked Questions' : 'Preguntas Frecuentes'}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h3 className="font-bold mb-2">
+                {lang === 'en' ? 'Can I change plans anytime?' : '¿Puedo cambiar de plan en cualquier momento?'}
+              </h3>
+              <p className="text-gray-600 text-sm">
+                {lang === 'en' 
+                  ? 'Yes! Upgrade or downgrade anytime. Changes take effect immediately.' 
+                  : 'Sí! Mejora o reduce tu plan en cualquier momento. Los cambios se aplican inmediatamente.'}
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-bold mb-2">
+                {lang === 'en' ? 'What happens to my listings if I downgrade?' : '¿Qué pasa con mis anuncios si bajo de plan?'}
+              </h3>
+              <p className="text-gray-600 text-sm">
+                {lang === 'en' 
+                  ? 'Existing listings stay active, but you cannot create new ones until within your tier limit.' 
+                  : 'Los anuncios existentes permanecen activos, pero no podrás crear nuevos hasta estar dentro del límite.'}
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-bold mb-2">
+                {lang === 'en' ? 'How does commission work?' : '¿Cómo funciona la comisión?'}
+              </h3>
+              <p className="text-gray-600 text-sm">
+                {lang === 'en' 
+                  ? 'Commission is charged only on completed transactions. Lower tiers = lower fees!' 
+                  : '¡La comisión se cobra solo en transacciones completadas. Niveles más altos = tarifas más bajas!'}
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-bold mb-2">
+                {lang === 'en' ? 'What payment methods do you accept?' : '¿Qué métodos de pago aceptan?'}
+              </h3>
+              <p className="text-gray-600 text-sm">
+                {lang === 'en' 
+                  ? 'Credit cards, debit cards, and PayPal. Crypto payments coming soon!' 
+                  : '¡Tarjetas de crédito, débito y PayPal. Pagos con cripto próximamente!'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Testimonials */}
+        <div className="mt-16 mb-8">
+          <h2 className="text-2xl font-bold mb-8 text-center">
+            {lang === 'en' ? 'What Our Vendors Say' : 'Lo Que Dicen Nuestros Vendedores'}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white p-6 rounded-lg shadow">
+              <div className="flex gap-1 mb-3">
+                {'⭐'.repeat(5)}
+              </div>
+              <p className="text-gray-700 mb-4">
+                {lang === 'en' 
+                  ? '"The Pro plan analytics helped me double my sales in 3 months!"' 
+                  : '"¡Las analíticas del plan Pro me ayudaron a duplicar mis ventas en 3 meses!"'}
+              </p>
+              <p className="font-bold">Maria G.</p>
+              <p className="text-sm text-gray-600">{t.pro} {t.membership}</p>
+            </div>
+            
+            <div className="bg-white p-6 rounded-lg shadow">
+              <div className="flex gap-1 mb-3">
+                {'⭐'.repeat(5)}
+              </div>
+              <p className="text-gray-700 mb-4">
+                {lang === 'en' 
+                  ? '"Started free, upgraded to Starter. Best decision for my small business!"' 
+                  : '"Empecé gratis, mejoré a Inicial. ¡Mejor decisión para mi pequeño negocio!"'}
+              </p>
+              <p className="font-bold">Carlos R.</p>
+              <p className="text-sm text-gray-600">{t.starter} {t.membership}</p>
+            </div>
+            
+            <div className="bg-white p-6 rounded-lg shadow">
+              <div className="flex gap-1 mb-3">
+                {'⭐'.repeat(5)}
+              </div>
+              <p className="text-gray-700 mb-4">
+                {lang === 'en' 
+                  ? '"Elite support team is amazing. They helped optimize my entire catalog!"' 
+                  : '"¡El equipo de soporte Elite es increíble. Me ayudaron a optimizar todo mi catálogo!"'}
+              </p>
+              <p className="font-bold">Ana S.</p>
+              <p className="text-sm text-gray-600">{t.elite} {t.membership}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const VendorDashboard = () => {
+    const stats = getVendorStats();
+    const limits = getTierLimits(vendorTier);
+    const topListings = myListings
+      .map(l => ({ ...l, views: listingViews[l.id] || 0 }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 3);
+
+    return (
+      <div className="max-w-6xl mx-auto mt-8">
+        {/* Header */}
+        <div className="bg-white p-6 rounded-lg shadow-lg mb-6">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <h1 className="text-3xl font-bold mb-2">{t.dashboard}</h1>
+              <p className="text-gray-600">{currentUser?.email}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-gray-500">{t.currentPlan}</p>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold capitalize">{t[vendorTier]}</span>
+                <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
+                  {stats.activeListings}/{limits.listings} {t.maxListings}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Upgrade Banner */}
+          {vendorTier === 'free' && stats.activeListings >= 3 && (
+            <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-lg">
+              <p className="font-bold mb-1">🚀 {t.upgradePlan}</p>
+              <p className="text-sm mb-3">Get more listings, better analytics, and priority support</p>
+              <button 
+                onClick={() => setView('membership')}
+                className="bg-white text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition"
+              >
+                {t.upgradeNow}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="bg-white p-6 rounded-lg shadow">
+            <p className="text-sm text-gray-600 mb-1">{t.revenue}</p>
+            <p className="text-3xl font-bold text-green-600">${stats.revenue}</p>
+            <p className="text-xs text-gray-500 mt-1">{t.thisMonth}</p>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow">
+            <p className="text-sm text-gray-600 mb-1">{t.orders}</p>
+            <p className="text-3xl font-bold text-blue-600">{stats.orders}</p>
+            <p className="text-xs text-gray-500 mt-1">{t.thisMonth}</p>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow">
+            <p className="text-sm text-gray-600 mb-1">{t.views}</p>
+            <p className="text-3xl font-bold text-purple-600">{stats.totalViews}</p>
+            <p className="text-xs text-gray-500 mt-1">{t.thisMonth}</p>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow">
+            <p className="text-sm text-gray-600 mb-1">{t.conversion}</p>
+            <p className="text-3xl font-bold text-orange-600">{stats.conversion}%</p>
+            <p className="text-xs text-gray-500 mt-1">{stats.orders} / {stats.totalViews} {t.views}</p>
+          </div>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="bg-white p-4 rounded-lg shadow flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600">{t.activeListings}</p>
+              <p className="text-2xl font-bold">{stats.activeListings}</p>
+            </div>
+            <button onClick={() => setView('myListings')} className="text-blue-600 hover:text-blue-800">
+              →
+            </button>
+          </div>
+          
+          <div className="bg-white p-4 rounded-lg shadow flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600">{t.unreadMessages}</p>
+              <p className="text-2xl font-bold">{stats.unreadMessages}</p>
+            </div>
+            <button onClick={() => setView('messages')} className="text-blue-600 hover:text-blue-800">
+              →
+            </button>
+          </div>
+          
+          <div className="bg-white p-4 rounded-lg shadow flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600">{t.pendingOffers}</p>
+              <p className="text-2xl font-bold">{stats.pendingOffers}</p>
+            </div>
+            <button onClick={() => setView('offers')} className="text-blue-600 hover:text-blue-800">
+              →
+            </button>
+          </div>
+        </div>
+
+        {/* Top Performing Listings */}
+        <div className="bg-white p-6 rounded-lg shadow-lg">
+          <h2 className="text-xl font-bold mb-4">{t.topPerforming}</h2>
+          {topListings.length === 0 ? (
+            <p className="text-gray-500 text-center py-8">{t.noListings}</p>
+          ) : (
+            <div className="space-y-3">
+              {topListings.map((listing, idx) => (
+                <div key={listing.id} className="flex items-center gap-4 p-3 border rounded-lg hover:bg-gray-50">
+                  <div className="text-2xl font-bold text-gray-300">#{idx + 1}</div>
+                  <div className={`w-16 h-16 ${getCategoryColor(listing.category)} rounded flex items-center justify-center text-2xl`}>
+                    {getCategoryIcon(listing.category)}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-bold">{listing.title}</h3>
+                    <p className="text-sm text-gray-600">${listing.price} • {t.categories[listing.category]}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-lg font-bold text-purple-600">{listing.views}</p>
+                    <p className="text-xs text-gray-500">{t.views}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const MyMessagesView = () => {
     const conversations = getConversations();
 
@@ -1720,9 +2277,44 @@ const IgotsMarketplace = () => {
         )}
       </div>
 
+      {/* Results Count */}
+      <div className="mb-4 flex justify-between items-center">
+        <p className="text-sm text-gray-600">
+          {t.showingResults} <span className="font-bold">{sortedListings.length}</span> {t.of} <span className="font-bold">{listings.length}</span> {t.results}
+        </p>
+        {hasActiveFilters && sortedListings.length < listings.length && (
+          <p className="text-xs text-blue-600">
+            {listings.length - sortedListings.length} {lang === 'en' ? 'hidden by filters' : 'ocultos por filtros'}
+          </p>
+        )}
+      </div>
+
       {sortedListings.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
-          {t.noListings}
+        <div className="bg-white rounded-lg shadow p-12 text-center">
+          <div className="text-6xl mb-4">🔍</div>
+          <h3 className="text-xl font-bold mb-2">{t.noListings}</h3>
+          {hasActiveFilters && (
+            <>
+              <p className="text-gray-600 mb-4">
+                {lang === 'en' 
+                  ? 'Try adjusting your filters to see more results' 
+                  : 'Intenta ajustar tus filtros para ver más resultados'}
+              </p>
+              <button
+                onClick={clearAllFilters}
+                className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+              >
+                {t.clearFilters}
+              </button>
+            </>
+          )}
+          {!hasActiveFilters && (
+            <p className="text-gray-600">
+              {lang === 'en' 
+                ? 'Be the first to post a listing!' 
+                : '¡Sé el primero en publicar un anuncio!'}
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1850,6 +2442,12 @@ const IgotsMarketplace = () => {
                     className="px-4 py-2 rounded-lg hover:bg-gray-100"
                   >
                     {t.myListings}
+                  </button>
+                  <button
+                    onClick={() => setView('dashboard')}
+                    className="px-4 py-2 rounded-lg hover:bg-gray-100"
+                  >
+                    {t.dashboard}
                   </button>
                   <button
                     onClick={() => setView('favorites')}
@@ -2019,6 +2617,8 @@ const IgotsMarketplace = () => {
         {view === 'register' && <AuthView mode="register" />}
         {view === 'create' && currentUser && <CreateListingView />}
         {view === 'myListings' && currentUser && <MyListingsView />}
+        {view === 'dashboard' && currentUser && <VendorDashboard />}
+        {view === 'membership' && currentUser && <MembershipPage />}
         {view === 'favorites' && currentUser && <MyFavoritesView />}
         {view === 'offers' && currentUser && <MyOffersView />}
         {view === 'messages' && currentUser && <MyMessagesView />}
