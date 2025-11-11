@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Star, Shield, Package, Clock, CheckCircle, ArrowRight, Menu, X, MessageCircle } from 'lucide-react';
+import { Star, Shield, Package, Clock, CheckCircle, ArrowRight, X, Wallet, Building2 } from 'lucide-react';
 
 export default function App() {
   const [email, setEmail] = useState('');
-  const [showOffer, setShowOffer] = useState(false);
   const [offer, setOffer] = useState('');
   const [selectedListing, setSelectedListing] = useState(null);
   const [showVendorProfile, setShowVendorProfile] = useState(false);
+  const [showOffer, setShowOffer] = useState(false);
+  const [showEnterprise, setShowEnterprise] = useState(false);
 
   const listings = [
     { 
@@ -17,6 +18,7 @@ export default function App() {
       badges: ['Verified', 'Local'], 
       rating: 4.9, 
       reviews: 23,
+      location: "San José, CR",
       bio: "Family recipe since 2018. Fresh daily. Same-day delivery in San José.",
       joined: "Jun 2024",
       completed: 87,
@@ -33,6 +35,7 @@ export default function App() {
       badges: ['Insured'], 
       rating: 5.0, 
       reviews: 12,
+      location: "Heredia, CR",
       bio: "Full-stack dev. React + Node. 5+ years. Insured work.",
       joined: "Mar 2025",
       completed: 41,
@@ -48,6 +51,7 @@ export default function App() {
       badges: ['Verified', 'Insured'], 
       rating: 4.7, 
       reviews: 31,
+      location: "Alajuela, CR",
       bio: "Official parts. 1-year warranty. 200+ repairs.",
       joined: "Jan 2025",
       completed: 203,
@@ -87,15 +91,24 @@ export default function App() {
             <h1 className="text-2xl font-black">GetUDil</h1>
             <p className="text-sm opacity-90">Get U Dil. Bundle. Pay. Done.</p>
           </div>
-          <a href="mailto:daniel@getudil.com" className="text-sm underline">daniel@getudil.com</a>
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={() => setShowEnterprise(true)}
+              className="bg-white text-blue-600 px-3 py-1 rounded text-sm font-bold flex items-center gap-1"
+            >
+              <Building2 size={16} /> Enterprise
+            </button>
+            <a href="mailto:daniel@getudil.com" className="text-sm underline">daniel@getudil.com</a>
+          </div>
         </div>
       </header>
 
       {/* HERO */}
       <section className="bg-gradient-to-r from-blue-50 to-green-50 py-12">
         <div className="max-w-6xl mx-auto text-center px-4">
-          <h2 className="text-4xl font-bold mb-4">Bundle. Pay. <span className="text-green-600">Dil.</span></h2>
-          <p className="text-lg text-gray-700 mb-6">Product + service. Escrow holds. You release.</p>
+          <h2 className="text-4xl font-bold mb-2">Bundle. Pay. <span className="text-green-600">Dil.</span></h2>
+          <p className="text-lg text-gray-700 mb-2">Product + service. Escrow holds. You release.</p>
+          <p className="text-sm text-gray-600 mb-6">San José, CR • 3km radius. Local first.</p>
           <a href="#listings" className="bg-blue-600 text-white px-6 py-3 rounded-full font-bold inline-flex items-center gap-2">
             Get U Dil <ArrowRight size={20} />
           </a>
@@ -109,6 +122,7 @@ export default function App() {
                onClick={() => { setSelectedListing(item); setShowVendorProfile(true); }}>
             <div className="bg-gray-200 border-2 border-dashed rounded-xl w-full h-40 mb-4" />
             <h3 className="font-bold text-lg">{item.title}</h3>
+            <p className="text-xs text-gray-500 mb-1">{item.location}</p>
             <p className="text-sm text-gray-600 mb-2">by {item.seller.split('@')[0]}</p>
 
             {/* BADGES */}
@@ -129,7 +143,7 @@ export default function App() {
               <span className="text-gray-600">({item.reviews})</span>
             </div>
 
-            {/* PRICE */}
+            {/* PRICE + CTA */}
             <div className="flex justify-between items-center">
               <span className="text-2xl font-bold">${item.price}</span>
               <span className="text-sm text-green-600 font-bold">Click to Dil →</span>
@@ -145,12 +159,11 @@ export default function App() {
             <div className="flex justify-between items-start mb-4">
               <div>
                 <h3 className="text-xl font-bold">{selectedListing.title}</h3>
-                <p className="text-sm text-gray-600">by {selectedListing.seller.split('@')[0]}</p>
+                <p className="text-sm text-gray-600">{selectedListing.location}</p>
               </div>
               <button onClick={() => setShowVendorProfile(false)}><X size={20} /></button>
             </div>
 
-            {/* PROFILE INFO */}
             <div className="flex items-center gap-3 mb-4">
               <div className="bg-gray-300 border-2 border-dashed rounded-full w-16 h-16" />
               <div>
@@ -175,7 +188,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* REVIEWS */}
             <div className="mb-4">
               <h4 className="font-bold text-sm mb-2">Recent Reviews</h4>
               {selectedListing.reviewsList.map((r, i) => (
@@ -190,7 +202,6 @@ export default function App() {
               ))}
             </div>
 
-            {/* CTA */}
             <button 
               onClick={() => { setShowOffer(true); setShowVendorProfile(false); }}
               className="w-full bg-green-600 text-white py-3 rounded-lg font-bold"
@@ -201,13 +212,12 @@ export default function App() {
         </div>
       )}
 
-      {/* OFFER MODAL (BUYER PROFILE) */}
+      {/* OFFER MODAL */}
       {showOffer && selectedListing && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl p-6 max-w-md w-full">
             <h3 className="text-xl font-bold mb-4">Make Your Dil</h3>
             
-            {/* BUYER PROFILE */}
             <div className="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
               <div className="bg-gray-300 border-2 border-dashed rounded-full w-12 h-12" />
               <div>
@@ -228,9 +238,11 @@ export default function App() {
               placeholder="Your offer ($)"
               value={offer}
               onChange={(e) => setOffer(e.target.value)}
-              className="w-full p-3 border rounded-lg mb-4"
+              className="w-full p-3 border rounded-lg mb-2"
             />
-            <div className="flex gap-2">
+            <p className="text-xs text-gray-500 mb-4">Fee: 1% (${(offer * 0.01).toFixed(2) || '0.00'} on ${offer || '0'} dil)</p>
+
+            <div className="flex gap-2 mb-3">
               <button className="flex-1 bg-green-600 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2">
                 <CheckCircle size={18} /> Send Dil → Escrow
               </button>
@@ -241,9 +253,28 @@ export default function App() {
                 Cancel
               </button>
             </div>
-            <p className="text-xs text-gray-500 mt-3 text-center flex items-center justify-center gap-1">
-              <Shield size={14} /> Funds held in escrow. Release milestone-by-milestone.
+
+            <p className="text-xs text-gray-500 text-center flex items-center justify-center gap-1">
+              <Wallet size={14} /> Fiat now. Crypto (BTC/ETH) Q1 2026.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* ENTERPRISE MODAL */}
+      {showEnterprise && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full text-center">
+            <Building2 size={48} className="mx-auto mb-4 text-blue-600" />
+            <h3 className="text-xl font-bold mb-3">Enterprise Dashboard</h3>
+            <p className="text-sm text-gray-600 mb-4">Tail-spend procurement. Analytics. API.</p>
+            <p className="text-xs text-gray-500 mb-4">Launching Q2 2026</p>
+            <button 
+              onClick={() => setShowEnterprise(false)}
+              className="bg-blue-600 text-white px-6 py-2 rounded-lg"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
@@ -252,7 +283,8 @@ export default function App() {
       <footer className="bg-gray-100 py-8 mt-12">
         <div className="max-w-6xl mx-auto text-center text-sm text-gray-600">
           <p>© 2025 GetUDil.com — Daniel Melendez (@DEMBar) | Costa Rica</p>
-          <p className="mt-1">148 lines. 3 vendors. 100% trust.</p>
+          <p className="mt-1">CR Pilot. Austin Q2. 1% buyer fee. Tiers: $0 Starter / $29 Pro / $99 Elite.</p>
+          <p className="mt-1">180 lines. 3 vendors. 100% trust.</p>
         </div>
       </footer>
     </>
