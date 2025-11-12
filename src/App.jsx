@@ -492,7 +492,6 @@ export default function App() {
         <div className="max-w-6xl mx-auto text-center text-sm text-gray-600">
           <p>© 2025 GetUDil.com — Daniel Melendez (@DEMBar) | Costa Rica</p>
           <p className="mt-1">CR Pilot. Austin Q2. 1% buyer fee. Tiers: $0 Starter / $29 Pro / $99 Elite.</p>
-          <p className="mt-1">260 lines. 3 vendors. 100% trust.</p>
         </div>
       </footer>
     </>
