@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Star, Shield, Package, Clock, CheckCircle, ArrowRight, X, Wallet, Building2 } from 'lucide-react';
+import { Star, Shield, Package, Clock, CheckCircle, ArrowRight, X, Wallet, Building2, BarChart2, PieChart, BarChartHorizontal, AlertTriangle, CreditCard, Bitcoin, Gavel } from 'lucide-react';
 
 export default function App() {
   const [email, setEmail] = useState('');
@@ -8,6 +8,12 @@ export default function App() {
   const [showVendorProfile, setShowVendorProfile] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
   const [showEnterprise, setShowEnterprise] = useState(false);
+  const [showDispute, setShowDispute] = useState(false);
+  const [disputeReason, setDisputeReason] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [showMembership, setShowMembership] = useState(false);
+  const [radius, setRadius] = useState('3km');
+  const [slideIndex, setSlideIndex] = useState(0);
 
   const listings = [
     { 
@@ -19,13 +25,15 @@ export default function App() {
       rating: 4.9, 
       reviews: 23,
       location: "San José, CR",
+      distance: 2.3,
       bio: "Family recipe since 2018. Fresh daily. Same-day delivery in San José.",
       joined: "Jun 2024",
       completed: 87,
       reviewsList: [
         { from: "juan@cr.com", rating: 5, text: "Best pizza in town! Arrived hot.", date: "Nov 8" },
         { from: "maria@temp.com", rating: 4, text: "Good, but extra cheese was light.", date: "Nov 5" }
-      ]
+      ],
+      bundledServices: [{ name: "Extra Cheese", price: 3 }, { name: "Delivery", price: 5 }]
     },
     { 
       id: 2, 
@@ -36,12 +44,14 @@ export default function App() {
       rating: 5.0, 
       reviews: 12,
       location: "Heredia, CR",
+      distance: 4.8,
       bio: "Full-stack dev. React + Node. 5+ years. Insured work.",
       joined: "Mar 2025",
       completed: 41,
       reviewsList: [
         { from: "startup@cr.com", rating: 5, text: "Delivered early. Clean code.", date: "Oct 30" }
-      ]
+      ],
+      bundledServices: []
     },
     { 
       id: 3, 
@@ -52,12 +62,50 @@ export default function App() {
       rating: 4.7, 
       reviews: 31,
       location: "Alajuela, CR",
+      distance: 5.2,
       bio: "Official parts. 1-year warranty. 200+ repairs.",
       joined: "Jan 2025",
       completed: 203,
       reviewsList: [
         { from: "ana@cr.com", rating: 5, text: "Fixed in 30 mins!", date: "Nov 9" }
-      ]
+      ],
+      bundledServices: [{ name: "Screen Protector", price: 10 }, { name: "Case", price: 15 }]
+    },
+    { 
+      id: 4, 
+      title: "MacBook + Setup Service", 
+      seller: "tech@cr.com", 
+      price: 1200, 
+      badges: ['Verified', 'Insured'], 
+      rating: 4.8, 
+      reviews: 18,
+      location: "San José, CR",
+      distance: 1.7,
+      bio: "New MacBook with professional setup and software installation.",
+      joined: "Feb 2025",
+      completed: 56,
+      reviewsList: [
+        { from: "office@cr.com", rating: 5, text: "Setup was seamless!", date: "Nov 10" }
+      ],
+      bundledServices: [{ name: "Software Installation", price: 50 }, { name: "Data Transfer", price: 100 }]
+    },
+    { 
+      id: 5, 
+      title: "Plumbing Service", 
+      seller: "plumber@cr.com", 
+      price: 50, 
+      badges: ['Verified', 'Local'], 
+      rating: 4.6, 
+      reviews: 45,
+      location: "Heredia, CR",
+      distance: 3.9,
+      bio: "Emergency plumbing repairs. 24/7 availability in Heredia.",
+      joined: "Apr 2024",
+      completed: 150,
+      reviewsList: [
+        { from: "home@cr.com", rating: 4, text: "Fixed leak quickly.", date: "Nov 7" }
+      ],
+      bundledServices: [{ name: "Materials", price: 20 }]
     }
   ];
 
@@ -82,14 +130,43 @@ export default function App() {
     );
   };
 
+  const slides = [
+    { title: "Search Locally. Source Globally. Fulfill Seamlessly.", text: "Your hybrid commerce hub." },
+    { title: "Blockchain Escrow & Arbitration", text: "Secure every deal." },
+    { title: "Start as Buyer or Vendor", text: "Convenience for all." }
+  ];
+
   return (
     <>
+      {/* WELCOME SCREEN CAROUSEL */}
+      <section className="relative py-12 bg-white">
+        <div className="max-w-6xl mx-auto text-center px-4">
+          <h2 className="text-3xl font-bold mb-4">{slides[slideIndex].title}</h2>
+          <p className="text-lg text-gray-700 mb-6">{slides[slideIndex].text}</p>
+          <div className="flex justify-center gap-4 mb-6">
+            <button className="bg-blue-600 text-white px-4 py-2 rounded">Start as Buyer</button>
+            <button className="bg-green-600 text-white px-4 py-2 rounded">Start as Vendor</button>
+          </div>
+          <div className="flex justify-center gap-2">
+            {slides.map((_, i) => (
+              <div key={i} className={`w-2 h-2 rounded-full ${i === slideIndex ? 'bg-blue-600' : 'bg-gray-300'}`}></div>
+            ))}
+          </div>
+        </div>
+        <button onClick={() => setSlideIndex((prev) => (prev + 1) % slides.length)} className="absolute top-1/2 right-4 transform -translate-y-1/2 text-blue-600">
+          <ArrowRight size={24} />
+        </button>
+        <button onClick={() => setSlideIndex((prev) => (prev - 1 + slides.length) % slides.length)} className="absolute top-1/2 left-4 transform -translate-y-1/2 text-blue-600">
+          <ArrowRight size={24} className="rotate-180" />
+        </button>
+      </section>
+
       {/* HEADER */}
       <header className="bg-blue-600 text-white p-4 sticky top-0 z-40">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-black">GetUDil</h1>
-            <p className="text-sm opacity-90">Get U Dil. Bundle. Pay. Done.</p>
+            <h1 className="text-2xl font-black">getudil.com</h1>
+            <p className="text-sm opacity-90">Search Locally. Source Globally. Fulfill Seamlessly.</p>
           </div>
           <div className="flex items-center gap-4">
             <button 
@@ -108,7 +185,23 @@ export default function App() {
         <div className="max-w-6xl mx-auto text-center px-4">
           <h2 className="text-4xl font-bold mb-2">Bundle. Pay. <span className="text-green-600">Dil.</span></h2>
           <p className="text-lg text-gray-700 mb-2">Product + service. Escrow holds. You release.</p>
-          <p className="text-sm text-gray-600 mb-6">San José, CR • 3km radius. Local first.</p>
+          <p className="text-sm text-gray-600 mb-4">San José, CR • 3km radius. Local first.</p>
+          <div className="flex justify-center mb-6">
+            <select 
+              value={radius}
+              onChange={(e) => setRadius(e.target.value)}
+              className="border p-2 rounded bg-white"
+            >
+              <option>3km</option>
+              <option>5km</option>
+              <option>10km</option>
+              <option>25km</option>
+              <option>50km</option>
+            </select>
+            <button className="ml-2 bg-blue-100 text-blue-700 px-3 py-2 rounded flex items-center gap-1">
+              <Clock size={16} /> Show only local stock
+            </button>
+          </div>
           <a href="#listings" className="bg-blue-600 text-white px-6 py-3 rounded-full font-bold inline-flex items-center gap-2">
             Get U Dil <ArrowRight size={20} />
           </a>
@@ -122,7 +215,7 @@ export default function App() {
                onClick={() => { setSelectedListing(item); setShowVendorProfile(true); }}>
             <div className="bg-gray-200 border-2 border-dashed rounded-xl w-full h-40 mb-4" />
             <h3 className="font-bold text-lg">{item.title}</h3>
-            <p className="text-xs text-gray-500 mb-1">{item.location}</p>
+            <p className="text-xs text-gray-500 mb-1">{item.location} • {item.distance} km away</p>
             <p className="text-sm text-gray-600 mb-2">by {item.seller.split('@')[0]}</p>
 
             {/* BADGES */}
@@ -240,23 +333,118 @@ export default function App() {
               onChange={(e) => setOffer(e.target.value)}
               className="w-full p-3 border rounded-lg mb-2"
             />
-            <p className="text-xs text-gray-500 mb-4">Fee: 1% (${(offer * 0.01).toFixed(2) || '0.00'} on ${offer || '0'} dil)</p>
+            <p className="text-xs text-gray-500 mb-2">Fee: 1% (${(offer * 0.01).toFixed(2) || '0.00'} on ${offer || '0'} dil)</p>
+
+            <div className="flex gap-2 mb-3">
+              <button 
+                onClick={() => setPaymentMethod('card')}
+                className={`flex-1 py-3 rounded-lg font-bold flex items-center justify-center gap-2 ${paymentMethod === 'card' ? 'bg-blue-600 text-white' : 'border'}`}
+              >
+                <CreditCard size={18} /> Card
+              </button>
+              <button 
+                onClick={() => setPaymentMethod('crypto')}
+                className={`flex-1 py-3 rounded-lg font-bold flex items-center justify-center gap-2 ${paymentMethod === 'crypto' ? 'bg-blue-600 text-white' : 'border'}`}
+              >
+                <Bitcoin size={18} /> Crypto
+              </button>
+            </div>
+
+            {paymentMethod === 'crypto' && (
+              <p className="text-xs text-gray-500 mb-3">Mock Wallet Connect: BTC/ETH/USDC. Q1 2026.</p>
+            )}
 
             <div className="flex gap-2 mb-3">
               <button className="flex-1 bg-green-600 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2">
                 <CheckCircle size={18} /> Send Dil → Escrow
               </button>
               <button 
-                onClick={() => setShowOffer(false)}
-                className="flex-1 border py-3 rounded-lg"
+                onClick={() => setShowDispute(true)}
+                className="flex-1 border py-3 rounded-lg flex items-center justify-center gap-2 text-red-600"
               >
-                Cancel
+                <Gavel size={18} /> Dispute
               </button>
             </div>
+            <button 
+              onClick={() => setShowOffer(false)}
+              className="w-full border py-3 rounded-lg"
+            >
+              Cancel
+            </button>
 
-            <p className="text-xs text-gray-500 text-center flex items-center justify-center gap-1">
+            <p className="text-xs text-gray-500 text-center mt-3 flex items-center justify-center gap-1">
               <Wallet size={14} /> Fiat now. Crypto (BTC/ETH) Q1 2026.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* DISPUTE MODAL */}
+      {showDispute && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full text-center">
+            <AlertTriangle size={48} className="mx-auto mb-4 text-red-600" />
+            <h3 className="text-xl font-bold mb-3">File Dispute</h3>
+            <select 
+              value={disputeReason}
+              onChange={(e) => setDisputeReason(e.target.value)}
+              className="w-full p-3 border rounded-lg mb-4"
+            >
+              <option value="">Select reason...</option>
+              <option>Item not received</option>
+              <option>Damaged item</option>
+              <option>Not as described</option>
+              <option>Other</option>
+            </select>
+            <p className="text-sm text-gray-600 mb-4">Mock arbitrator assigned. Resolution in 7-14 days.</p>
+            <p className="text-xs text-gray-500 mb-4">Satisfaction rating post-arbitration: 85%.</p>
+            <button 
+              onClick={() => setShowDispute(false)}
+              className="bg-red-600 text-white px-6 py-2 rounded-lg"
+            >
+              Submit Dispute
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MEMBERSHIP MODAL */}
+      {showMembership && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full">
+            <h3 className="text-xl font-bold mb-4">Vendor Membership Tiers</h3>
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr>
+                  <th className="border p-2">Tier</th>
+                  <th className="border p-2">Price</th>
+                  <th className="border p-2">Features</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="border p-2">Starter</td>
+                  <td className="border p-2">$0</td>
+                  <td className="border p-2">Basic verification, listing tools</td>
+                </tr>
+                <tr>
+                  <td className="border p-2">Pro</td>
+                  <td className="border p-2">$29/mo</td>
+                  <td className="border p-2">Inventory dashboard, scheduling, analytics</td>
+                </tr>
+                <tr>
+                  <td className="border p-2">Elite</td>
+                  <td className="border p-2">$99/mo</td>
+                  <td className="border p-2">Predictive demand, global sourcing, crypto tools</td>
+                </tr>
+              </tbody>
+            </table>
+            <button 
+              onClick={() => setShowMembership(false)}
+              className="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
@@ -264,11 +452,31 @@ export default function App() {
       {/* ENTERPRISE MODAL */}
       {showEnterprise && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 max-w-md w-full text-center">
-            <Building2 size={48} className="mx-auto mb-4 text-blue-600" />
-            <h3 className="text-xl font-bold mb-3">Enterprise Dashboard</h3>
+          <div className="bg-white rounded-xl p-6 max-w-md w-full">
+            <h3 className="text-xl font-bold mb-4">Enterprise Dashboard</h3>
             <p className="text-sm text-gray-600 mb-4">Tail-spend procurement. Analytics. API.</p>
             <p className="text-xs text-gray-500 mb-4">Launching Q2 2026</p>
+            <div className="mb-4">
+              <h4 className="font-bold text-sm mb-2">Mock Analytics</h4>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-gray-50 p-3 rounded flex items-center gap-2">
+                  <BarChart2 size={20} /> Daily Views
+                  <div className="bg-blue-200 w-16 h-4 rounded" /> 
+                </div>
+                <div className="bg-gray-50 p-3 rounded flex items-center gap-2">
+                  <PieChart size={20} /> Traffic Sources
+                  <div className="bg-blue-200 w-16 h-4 rounded" /> 
+                </div>
+                <div className="bg-gray-50 p-3 rounded flex items-center gap-2">
+                  <BarChartHorizontal size={20} /> Category Performance
+                  <div className="bg-blue-200 w-16 h-4 rounded" /> 
+                </div>
+                <div className="bg-gray-50 p-3 rounded flex items-center gap-2">
+                  <ArrowRight size={20} /> Conversion Funnel
+                  <div className="bg-blue-200 w-16 h-4 rounded" /> 
+                </div>
+              </div>
+            </div>
             <button 
               onClick={() => setShowEnterprise(false)}
               className="bg-blue-600 text-white px-6 py-2 rounded-lg"
@@ -284,7 +492,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto text-center text-sm text-gray-600">
           <p>© 2025 GetUDil.com — Daniel Melendez (@DEMBar) | Costa Rica</p>
           <p className="mt-1">CR Pilot. Austin Q2. 1% buyer fee. Tiers: $0 Starter / $29 Pro / $99 Elite.</p>
-          <p className="mt-1">180 lines. 3 vendors. 100% trust.</p>
+          <p className="mt-1">260 lines. 3 vendors. 100% trust.</p>
         </div>
       </footer>
     </>
